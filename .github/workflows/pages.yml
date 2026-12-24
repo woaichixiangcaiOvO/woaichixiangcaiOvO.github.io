@@ -40,6 +40,13 @@ jobs:
         run: |
           node scripts/build-showcase.mjs
           node scripts/verify-release.mjs --showcase
+      - name: Check WHX release and publish the current portfolio
+        run: |
+          for page in index transition/index works/yingyu/index works/bounce/index works/binhe/index; do
+            test -s "motion-site/$page.html"
+          done
+          test -s motion-site/yingyu/demo.mp4
+          cp -R motion-site/. build/showcase/
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
       - name: Upload the built site only

@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="zh-CN" class="astro-w4v3qjp7"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>映遇 · 电影发现与观影规划 — WHX</title><meta name="theme-color" content="#25090f"><script>
+  (() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const match = location.pathname.match(/^\/works\/(yingyu|bounce|binhe)\/?$/)
+    const root = document.documentElement
+    const key = 'whx-entry'
+    const tones={yingyu:'#400a14',bounce:'#005a40',binhe:'#faf4e5'}
+    const backKey='whx-return'
+    if (match) {
+      let leaving=false
+      const restore=()=>{
+        leaving=false
+        document.querySelector('.return-veil')?.remove()
+      }
+      addEventListener('pageshow',restore)
+      document.addEventListener('click',e=>{
+        const a=e.target.closest?.('a')
+        if(!a||a.origin!==location.origin||a.pathname!='/transition'||a.hash!=='#'+match[1]+'-return'||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+        e.preventDefault()
+        if(leaving)return
+        leaving=true
+        const veil=document.createElement('div')
+        veil.className='work-flight return-veil'
+        veil.style.background=tones[match[1]]
+        document.body.append(veil)
+        veil.animate([{opacity:0},{opacity:1}],{duration:260,fill:'both'}).finished.then(()=>{
+          try{sessionStorage.setItem(backKey,JSON.stringify({name:match[1],time:Date.now()}))}catch{}
+          location.assign(a.href)
+          setTimeout(restore,6000)
+        })
+      })
+      try {
+        const token = sessionStorage.getItem(key)
+        sessionStorage.removeItem(key)
+        if (!token) return
+        const {path,time} = JSON.parse(token)
+        if (path !== location.pathname || Date.now()-time > 8000) return
+        root.classList.add('from-work')
+      } catch {}
+      return
+    }
+    try {
+      const data=JSON.parse(sessionStorage.getItem(backKey)||'null')
+      sessionStorage.removeItem(backKey)
+      if(data && location.hash==='#'+data.name+'-return' && Date.now()-data.time<10000){
+        root.style.setProperty('--return-tone',tones[data.name])
+        root.classList.add('returning')
+        const clear=()=>root.classList.remove('returning')
+        const timeout=setTimeout(clear,3500)
+        addEventListener('load',()=>{
+          const cover=document.querySelector('#work a[href="/works/'+data.name+'/"] img')
+          if(!cover)return clear()
+          let last,stable=0
+          function land(){
+            if(!root.classList.contains('returning'))return
+            const r=cover.getBoundingClientRect()
+            if(location.hash!=='#work'||getComputedStyle(cover).visibility!=='visible'||!r.width||r.right<0||r.left>innerWidth||!cover.naturalWidth)return requestAnimationFrame(land)
+            stable=last&&Math.abs(last-r.left)<1?stable+1:0
+            last=r.left
+            if(stable<3)return requestAnimationFrame(land)
+            clearTimeout(timeout)
+            const flight=document.createElement('div')
+            flight.className='work-flight returning-card'
+            flight.style.background=tones[data.name]
+            const img=cover.cloneNode()
+            Object.assign(img.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
+            flight.append(img)
+            document.body.append(flight)
+            clear()
+            const crop='inset('+[r.top,innerWidth-r.right,innerHeight-r.bottom,r.left].map(v=>v+'px').join(' ')+')'
+            const full='translate('+(innerWidth/2-r.left-r.width/2)+'px,'+(innerHeight/2-r.top-r.height/2)+'px) scale('+Math.max(innerWidth/r.width,innerHeight/r.height)+')'
+            const opts={duration:760,easing:'cubic-bezier(.45,0,.16,1)',fill:'both'}
+            img.animate([{opacity:0,transform:full},{opacity:1,offset:.55},{opacity:1,transform:'none'}],opts)
+            flight.animate([{clipPath:'inset(0px)'},{clipPath:crop}],opts).finished.then(()=>flight.remove())
+          }
+          requestAnimationFrame(land)
+        },{once:true})
+      }
+    } catch {}
+    let busy = false
+    function reset() {
+      document.querySelector('.work-flight')?.remove()
+      busy = false
+    }
+    addEventListener('pageshow',reset)
+    document.addEventListener('click',e=>{
+      const link = e.target.closest?.('#work a-work a')
+      if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+      const url = new URL(link.href)
+      if (url.origin !== location.origin || !url.pathname.startsWith('/works/')) return
+      const cover = link.querySelector('img')
+      if (!cover) return
+      const r = cover.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      e.preventDefault()
+      if (busy) return
+      busy = true
+      const flight = document.createElement('div')
+      flight.className='work-flight'
+      const preview=cover.cloneNode()
+      const tone=tones[url.pathname.split('/')[2]]
+      flight.style.background=tone
+      flight.append(preview)
+      document.body.append(flight)
+      const x=r.left+r.width/2-innerWidth/2, y=r.top+r.height/2-innerHeight/2
+      const zoom=Math.max(innerWidth/r.width,innerHeight/r.height)
+      const crop='inset('+[r.top,innerWidth-r.right,innerHeight-r.bottom,r.left].map(v=>v+'px').join(' ')+')'
+      Object.assign(preview.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
+      const pre=document.createElement('link')
+      pre.rel='prefetch';pre.href=url.href;document.head.append(pre)
+      flight.animate([{clipPath:crop},{clipPath:'inset(0px 0px 0px 0px)'}],{duration:640,easing:'cubic-bezier(.65,0,.18,1)',fill:'both'})
+      preview.animate([{opacity:1,transform:'scale(1)'},{opacity:.95,offset:.25},{opacity:0,transform:'translate('+(-x)+'px,'+(-y)+'px) scale('+zoom+')'}],{duration:640,easing:'cubic-bezier(.65,0,.18,1)',fill:'both'})
+      setTimeout(()=>{
+        try{sessionStorage.setItem(key,JSON.stringify({path:url.pathname,time:Date.now()}))}catch{}
+        location.assign(url.href)
+        setTimeout(reset,6000)
+      },650)
+    })
+  })()
+</script> <link rel="stylesheet" href="/_astro/transition.Bn9AZyjx.css">
+<link rel="stylesheet" href="/_astro/binhe.C4sSt76t.css">
+<link rel="stylesheet" href="/_astro/yingyu.CtIWgEGj.css"></head> <body class="astro-w4v3qjp7"> <main class="astro-w4v3qjp7"> <section class="hero astro-w4v3qjp7"> <nav class="astro-w4v3qjp7"><a href="/transition#yingyu-return" id="back" class="astro-w4v3qjp7">←　WHX <span class="astro-w4v3qjp7"> / 作品集</span></a><a href="#demo" class="astro-w4v3qjp7">播放演示　▷</a></nav> <div class="intro astro-w4v3qjp7"> <div class="copy astro-w4v3qjp7"> <small class="astro-w4v3qjp7">01　 /　 MOBILE APP　　UI & UX</small> <h1 class="astro-w4v3qjp7"><span class="astro-w4v3qjp7">映</span><span class="astro-w4v3qjp7">遇</span></h1> <svg class="signature astro-w4v3qjp7" viewBox="0 0 355 139" role="img" aria-label="Yingyu" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"> <path pathLength="1" d="M4 48C8 22 42 0 44 26S22 85 48 69Q70 55 95 12C79 50 48 133 18 120C-4 107 67 88 103 56" class="astro-w4v3qjp7"></path> <path pathLength="1" d="M111 45Q83 100 128 56M116 32l2 -3" class="astro-w4v3qjp7"></path> <path pathLength="1" d="M128 56L137 43L121 81C141 48 169 28 157 56S154 86 180 57" class="astro-w4v3qjp7"></path> <path pathLength="1" d="M207 53C204 31 174 56 173 74C174 93 205 59 213 43C203 76 177 144 150 129C131 116 202 87 235 54" class="astro-w4v3qjp7"></path> <path pathLength="1" d="M239 44C215 95 239 88 267 44C255 81 231 142 206 130C186 118 251 91 285 57" class="astro-w4v3qjp7"></path> <path pathLength="1" d="M291 44C268 92 290 88 318 44Q288 109 351 54" class="astro-w4v3qjp7"></path> <path pathLength="1" d="M60 115Q197 83 337 95" stroke-width="1.6" class="astro-w4v3qjp7"></path> </svg> <h2 class="astro-w4v3qjp7">电影发现与观影规划</h2> <p class="astro-w4v3qjp7">从一段记得的画面，到一张选好的电影票。</p> </div> <div class="reel astro-w4v3qjp7"> <img class="phone astro-w4v3qjp7" src="/yingyu/found.png" alt="片段识别" fetchpriority="high"><img class="phone astro-w4v3qjp7" src="/yingyu/home.png" alt="发现首页" fetchpriority="high"><img class="phone astro-w4v3qjp7" src="/yingyu/compare.png" alt="双栏选场" fetchpriority="high"> </div> </div> <div class="bar astro-w4v3qjp7"><small class="astro-w4v3qjp7">个人项目　 /　 界面与交互设计</small></div> </section> <section class="paper astro-w4v3qjp7" id="story"> <small class="astro-w4v3qjp7">01　/　项目起点</small> <div class="split astro-w4v3qjp7"><h2 class="astro-w4v3qjp7">想看一部电影，<br class="astro-w4v3qjp7">却想不起片名。</h2><div class="astro-w4v3qjp7"><p class="astro-w4v3qjp7">刷到一段赛车镜头，记得车手的脸，却叫不出电影的名字。等到找到影片，接下来还得和朋友商量哪天有空、去哪家影院。</p><p class="astro-w4v3qjp7">我把这两件事串在一起。找到感兴趣的电影后，先把它存进计划，等时间确定了再选场。</p></div></div> </section> <section class="paper choices astro-w4v3qjp7"> <small class="astro-w4v3qjp7">02　/　方案取舍</small> <h2 class="astro-w4v3qjp7">从哪里开始选片？</h2> <div class="three astro-w4v3qjp7"> <article class="astro-w4v3qjp7"><small class="astro-w4v3qjp7">01 浏览推荐</small><h3 class="astro-w4v3qjp7">先逛一逛</h3><p class="astro-w4v3qjp7">打开就能浏览海报，适合没有明确目标的人。看中一部以后，还需要安排时间。</p></article><article class="astro-w4v3qjp7"><small class="astro-w4v3qjp7">02 情境筛选</small><h3 class="astro-w4v3qjp7">把时间也算进去</h3><p class="astro-w4v3qjp7">以这个方案为主线，把兴趣和实际能去的场次连起来。临时没空，也可以先存下。</p></article><article class="astro-w4v3qjp7"><small class="astro-w4v3qjp7">03 问答引导</small><h3 class="astro-w4v3qjp7">慢慢缩小范围</h3><p class="astro-w4v3qjp7">用几个问题帮人挑片。已经知道片名的人，可以跳过问答，直接搜索。</p></article> </div> <div class="flow astro-w4v3qjp7"><span class="astro-w4v3qjp7">浏览 · 搜索 · 片段识别</span><span class="astro-w4v3qjp7">影片详情</span><span class="astro-w4v3qjp7">观影计划</span><span class="astro-w4v3qjp7">场次比较</span></div> </section> <section class="visual paper astro-w4v3qjp7"> <small class="astro-w4v3qjp7">03　/　视觉探索</small> <h2 class="astro-w4v3qjp7">同一组电影，三种首页。</h2> <div class="three astro-w4v3qjp7"> <article class="astro-w4v3qjp7"><button class="zoom astro-w4v3qjp7" aria-label="放大清晰决策"><img loading="lazy" src="/yingyu/A.png" alt="清晰决策" class="astro-w4v3qjp7"></button><h3 class="astro-w4v3qjp7">A 清晰决策</h3><p class="astro-w4v3qjp7">把观看条件放在首屏，用双列海报方便快速比较。</p></article><article class="astro-w4v3qjp7"><button class="zoom astro-w4v3qjp7" aria-label="放大暗场放映"><img loading="lazy" src="/yingyu/B.png" alt="暗场放映" class="astro-w4v3qjp7"></button><h3 class="astro-w4v3qjp7">B 暗场放映</h3><p class="astro-w4v3qjp7">暗色背景衬托单张海报，把视线引向影片和推荐理由。</p></article><article class="astro-w4v3qjp7"><button class="zoom astro-w4v3qjp7" aria-label="放大影迷手册"><img loading="lazy" src="/yingyu/C.png" alt="影迷手册" class="astro-w4v3qjp7"></button><h3 class="astro-w4v3qjp7">C 影迷手册</h3><p class="astro-w4v3qjp7">用衬线标题和留白，把选片做成翻阅电影手册的体验。</p></article> </div> <p class="decision astro-w4v3qjp7">定稿保留了大海报的沉浸感，把搜索和片段识别放回顶部。浅色页面里，红色标出下一步操作。</p> </section> <section class="features astro-w4v3qjp7"> <article class="scene astro-w4v3qjp7" id="scene-1"> <div class="astro-w4v3qjp7"><small class="astro-w4v3qjp7">04　/　核心交互 1 / 4</small><h2 class="astro-w4v3qjp7">只记得一个片段</h2><p class="astro-w4v3qjp7">先预览手里的片段，再用海报和简介核对候选。画面太模糊时，还能换一段素材重试。</p> <div class="tabs automatic astro-w4v3qjp7"><button aria-pressed="true" data-index="0" class="astro-w4v3qjp7">预览片段</button><button aria-pressed="false" data-index="1" class="astro-w4v3qjp7">核对候选</button><button aria-pressed="false" data-index="2" class="astro-w4v3qjp7">识别失败</button></div></div> <div class="screen astro-w4v3qjp7"><img loading="lazy" class="phone active astro-w4v3qjp7" src="/yingyu/preview.png" alt="预览片段"><img loading="lazy" class="phone astro-w4v3qjp7" src="/yingyu/found.png" alt="核对候选"><img loading="lazy" class="phone astro-w4v3qjp7" src="/yingyu/fail.png" alt="识别失败"></div> </article><article class="scene astro-w4v3qjp7" id="scene-2"> <div class="astro-w4v3qjp7"><small class="astro-w4v3qjp7">04　/　核心交互 2 / 4</small><h2 class="astro-w4v3qjp7">今天想看点什么？</h2><p class="astro-w4v3qjp7">说不出片名，也可以从今天的心情开始。再选题材和探索方式，逐步缩小范围。</p> <div class="tabs automatic astro-w4v3qjp7"><button aria-pressed="true" data-index="0" class="astro-w4v3qjp7">观影感受</button><button aria-pressed="false" data-index="1" class="astro-w4v3qjp7">兴趣题材</button><button aria-pressed="false" data-index="2" class="astro-w4v3qjp7">推荐结果</button></div></div> <div class="screen astro-w4v3qjp7"><img loading="lazy" class="phone active astro-w4v3qjp7" src="/yingyu/mood.png" alt="观影感受"><img loading="lazy" class="phone astro-w4v3qjp7" src="/yingyu/topic.png" alt="兴趣题材"><img loading="lazy" class="phone astro-w4v3qjp7" src="/yingyu/result.png" alt="推荐结果"></div> </article><article class="scene astro-w4v3qjp7" id="scene-3"> <div class="astro-w4v3qjp7"><small class="astro-w4v3qjp7">04　/　核心交互 3 / 4</small><h2 class="astro-w4v3qjp7">想知道多少，由你决定</h2><p class="astro-w4v3qjp7">先看无剧透简介，想了解剧情再主动展开。也可以在设置里调整剧透显示方式。</p> <div class="tabs automatic astro-w4v3qjp7"><button aria-pressed="true" data-index="0" class="astro-w4v3qjp7">影片详情</button><button aria-pressed="false" data-index="1" class="astro-w4v3qjp7">剧透设置</button></div></div> <div class="screen astro-w4v3qjp7"><img loading="lazy" class="phone active astro-w4v3qjp7" src="/yingyu/detail.png" alt="影片详情"><img loading="lazy" class="phone astro-w4v3qjp7" src="/yingyu/settings.png" alt="剧透设置"></div> </article><article class="scene astro-w4v3qjp7" id="scene-4"> <div class="astro-w4v3qjp7"><small class="astro-w4v3qjp7">04　/　核心交互 4 / 4</small><h2 class="astro-w4v3qjp7">周五还是周六？</h2><p class="astro-w4v3qjp7">从想看清单里挑一部电影，把两天的场次并排放。换一侧的时间或影院，另一侧的条件依然保留。</p> <div class="tabs automatic astro-w4v3qjp7"><button aria-pressed="true" data-index="0" class="astro-w4v3qjp7">想看清单</button><button aria-pressed="false" data-index="1" class="astro-w4v3qjp7">双栏选场</button></div></div> <div class="screen astro-w4v3qjp7"><img loading="lazy" class="phone active astro-w4v3qjp7" src="/yingyu/plan.png" alt="想看清单"><img loading="lazy" class="phone astro-w4v3qjp7" src="/yingyu/compare.png" alt="双栏选场"></div> </article> </section> <section class="paper detail astro-w4v3qjp7"> <small class="astro-w4v3qjp7">05　/　设计细节</small><h2 class="astro-w4v3qjp7">两栏之间，怎么比得快？</h2> <div class="three astro-w4v3qjp7"> <article class="astro-w4v3qjp7"><div class="crop astro-w4v3qjp7"><img src="/yingyu/compare.png" alt="日期与筛选" style="object-position:50% 24%" class="astro-w4v3qjp7"></div><h3 class="astro-w4v3qjp7">日期与筛选</h3><p class="astro-w4v3qjp7">两边都有日期和筛选入口，可以单独修改。</p></article><article class="astro-w4v3qjp7"><div class="crop astro-w4v3qjp7"><img src="/yingyu/compare.png" alt="场次与票价" style="object-position:50% 45%" class="astro-w4v3qjp7"></div><h3 class="astro-w4v3qjp7">场次与票价</h3><p class="astro-w4v3qjp7">开场、散场时间左右对齐，价格用红色突出。</p></article><article class="astro-w4v3qjp7"><div class="crop astro-w4v3qjp7"><img src="/yingyu/compare.png" alt="选中与确认" style="object-position:50% 100%" class="astro-w4v3qjp7"></div><h3 class="astro-w4v3qjp7">选中与确认</h3><p class="astro-w4v3qjp7">红色描边标出已选场次，底部保留确认入口。</p></article> </div> </section> <section class="paper wall astro-w4v3qjp7"> <small class="astro-w4v3qjp7">06　/　界面全览</small><h2 class="astro-w4v3qjp7">从发现到观影记录。</h2> <div class="grid astro-w4v3qjp7"><button class="zoom astro-w4v3qjp7" aria-label="放大查看发现"><img loading="lazy" src="/yingyu/home.png" alt="发现" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">01</em>发现</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看片名搜索"><img loading="lazy" src="/yingyu/search.png" alt="片名搜索" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">02</em>片名搜索</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看候选核对"><img loading="lazy" src="/yingyu/found.png" alt="候选核对" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">03</em>候选核对</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看观影感受"><img loading="lazy" src="/yingyu/mood.png" alt="观影感受" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">04</em>观影感受</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看推荐结果"><img loading="lazy" src="/yingyu/result.png" alt="推荐结果" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">05</em>推荐结果</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看无剧透详情"><img loading="lazy" src="/yingyu/detail.png" alt="无剧透详情" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">06</em>无剧透详情</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看观影计划"><img loading="lazy" src="/yingyu/plan.png" alt="观影计划" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">07</em>观影计划</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看场次比较"><img loading="lazy" src="/yingyu/compare.png" alt="场次比较" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">08</em>场次比较</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看观影记录"><img loading="lazy" src="/yingyu/record.png" alt="观影记录" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">09</em>观影记录</span></button><button class="zoom astro-w4v3qjp7" aria-label="放大查看剧透设置"><img loading="lazy" src="/yingyu/settings.png" alt="剧透设置" class="astro-w4v3qjp7"><span class="legend astro-w4v3qjp7"><em class="astro-w4v3qjp7">10</em>剧透设置</span></button></div> </section> <section class="paper review astro-w4v3qjp7"> <small class="astro-w4v3qjp7">07　/　原型反馈</small> <div class="split astro-w4v3qjp7"><h2 class="astro-w4v3qjp7">多一项比较，<br class="astro-w4v3qjp7">就更好选吗？</h2><div class="astro-w4v3qjp7"><p class="astro-w4v3qjp7">四位参与者体验了原型，其中一位也参加过前期访谈。反馈里有个细节让我重新思考双栏选场。</p><p class="astro-w4v3qjp7">同一天看同一部电影，知道开场时间，通常就能估出哪一场结束得早。有人觉得再比较散场时间，帮助有限。</p><p class="astro-w4v3qjp7">但赶末班车时，“最晚几点结束”依然重要。我保留了最晚散场时间的核对。下一步，我想验证只在超出时间限制时突出提醒，能否让选择更轻松。</p></div></div> </section> <section id="demo" class="paper astro-w4v3qjp7"> <small class="astro-w4v3qjp7">08　/　原型演示</small><h2 class="astro-w4v3qjp7">跟着映遇，选一场电影。</h2> <video controls playsinline preload="metadata" poster="/yingyu/cover.jpg" src="/yingyu/demo.mp4" class="astro-w4v3qjp7"></video> <div class="tabs astro-w4v3qjp7"><button data-time="0" class="astro-w4v3qjp7">开场</button><button data-time="40" class="astro-w4v3qjp7">片段找片</button><button data-time="105" class="astro-w4v3qjp7">按兴趣找片</button><button data-time="140" class="astro-w4v3qjp7">影片详情</button><button data-time="195" class="astro-w4v3qjp7">双栏选场</button></div> </section> <footer class="case-footer astro-ydqxxx3i" style="background-color:#420e18"> <a href="/works/bounce/" class="astro-ydqxxx3i">下一个作品<span class="astro-ydqxxx3i">/</span>蹦动</a> <a href="/transition#yingyu-return" class="astro-ydqxxx3i">返回作品集 ↑</a> </footer>  </main> <dialog class="astro-w4v3qjp7"><button aria-label="关闭大图" class="astro-w4v3qjp7">×</button><img alt="" class="astro-w4v3qjp7"></dialog>  <script type="module" src="/_astro/yingyu.astro_astro_type_script_index_0_lang.Kr4K-D7-.js"></script>  <script type="module" src="/_astro/yingyu.astro_astro_type_script_index_1_lang.69NQWN3L.js"></script>   <script type="module" src="/_astro/yingyu.astro_astro_type_script_index_2_lang.C5QZ7puC.js"></script></body></html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html><html lang="zh-CN" class="astro-d2pscsaj"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>蹦动 BOUNCE · 游戏化健身体验 — WHX</title><link rel="stylesheet" href="/fonts/bigger-display.css"><meta name="theme-color" content="#006142"><script>
+  (() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const match = location.pathname.match(/^\/works\/(yingyu|bounce|binhe)\/?$/)
+    const root = document.documentElement
+    const key = 'whx-entry'
+    const tones={yingyu:'#400a14',bounce:'#005a40',binhe:'#faf4e5'}
+    const backKey='whx-return'
+    if (match) {
+      let leaving=false
+      const restore=()=>{
+        leaving=false
+        document.querySelector('.return-veil')?.remove()
+      }
+      addEventListener('pageshow',restore)
+      document.addEventListener('click',e=>{
+        const a=e.target.closest?.('a')
+        if(!a||a.origin!==location.origin||a.pathname!='/transition'||a.hash!=='#'+match[1]+'-return'||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+        e.preventDefault()
+        if(leaving)return
+        leaving=true
+        const veil=document.createElement('div')
+        veil.className='work-flight return-veil'
+        veil.style.background=tones[match[1]]
+        document.body.append(veil)
+        veil.animate([{opacity:0},{opacity:1}],{duration:260,fill:'both'}).finished.then(()=>{
+          try{sessionStorage.setItem(backKey,JSON.stringify({name:match[1],time:Date.now()}))}catch{}
+          location.assign(a.href)
+          setTimeout(restore,6000)
+        })
+      })
+      try {
+        const token = sessionStorage.getItem(key)
+        sessionStorage.removeItem(key)
+        if (!token) return
+        const {path,time} = JSON.parse(token)
+        if (path !== location.pathname || Date.now()-time > 8000) return
+        root.classList.add('from-work')
+      } catch {}
+      return
+    }
+    try {
+      const data=JSON.parse(sessionStorage.getItem(backKey)||'null')
+      sessionStorage.removeItem(backKey)
+      if(data && location.hash==='#'+data.name+'-return' && Date.now()-data.time<10000){
+        root.style.setProperty('--return-tone',tones[data.name])
+        root.classList.add('returning')
+        const clear=()=>root.classList.remove('returning')
+        const timeout=setTimeout(clear,3500)
+        addEventListener('load',()=>{
+          const cover=document.querySelector('#work a[href="/works/'+data.name+'/"] img')
+          if(!cover)return clear()
+          let last,stable=0
+          function land(){
+            if(!root.classList.contains('returning'))return
+            const r=cover.getBoundingClientRect()
+            if(location.hash!=='#work'||getComputedStyle(cover).visibility!=='visible'||!r.width||r.right<0||r.left>innerWidth||!cover.naturalWidth)return requestAnimationFrame(land)
+            stable=last&&Math.abs(last-r.left)<1?stable+1:0
+            last=r.left
+            if(stable<3)return requestAnimationFrame(land)
+            clearTimeout(timeout)
+            const flight=document.createElement('div')
+            flight.className='work-flight returning-card'
+            flight.style.background=tones[data.name]
+            const img=cover.cloneNode()
+            Object.assign(img.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
+            flight.append(img)
+            document.body.append(flight)
+            clear()
+            const crop='inset('+[r.top,innerWidth-r.right,innerHeight-r.bottom,r.left].map(v=>v+'px').join(' ')+')'
+            const full='translate('+(innerWidth/2-r.left-r.width/2)+'px,'+(innerHeight/2-r.top-r.height/2)+'px) scale('+Math.max(innerWidth/r.width,innerHeight/r.height)+')'
+            const opts={duration:760,easing:'cubic-bezier(.45,0,.16,1)',fill:'both'}
+            img.animate([{opacity:0,transform:full},{opacity:1,offset:.55},{opacity:1,transform:'none'}],opts)
+            flight.animate([{clipPath:'inset(0px)'},{clipPath:crop}],opts).finished.then(()=>flight.remove())
+          }
+          requestAnimationFrame(land)
+        },{once:true})
+      }
+    } catch {}
+    let busy = false
+    function reset() {
+      document.querySelector('.work-flight')?.remove()
+      busy = false
+    }
+    addEventListener('pageshow',reset)
+    document.addEventListener('click',e=>{
+      const link = e.target.closest?.('#work a-work a')
+      if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+      const url = new URL(link.href)
+      if (url.origin !== location.origin || !url.pathname.startsWith('/works/')) return
+      const cover = link.querySelector('img')
+      if (!cover) return
+      const r = cover.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      e.preventDefault()
+      if (busy) return
+      busy = true
+      const flight = document.createElement('div')
+      flight.className='work-flight'
+      const preview=cover.cloneNode()
+      const tone=tones[url.pathname.split('/')[2]]
+      flight.style.background=tone
+      flight.append(preview)
+      document.body.append(flight)
+      const x=r.left+r.width/2-innerWidth/2, y=r.top+r.height/2-innerHeight/2
+      const zoom=Math.max(innerWidth/r.width,innerHeight/r.height)
+      const crop='inset('+[r.top,innerWidth-r.right,innerHeight-r.bottom,r.left].map(v=>v+'px').join(' ')+')'
+      Object.assign(preview.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
+      const pre=document.createElement('link')
+      pre.rel='prefetch';pre.href=url.href;document.head.append(pre)
+      flight.animate([{clipPath:crop},{clipPath:'inset(0px 0px 0px 0px)'}],{duration:640,easing:'cubic-bezier(.65,0,.18,1)',fill:'both'})
+      preview.animate([{opacity:1,transform:'scale(1)'},{opacity:.95,offset:.25},{opacity:0,transform:'translate('+(-x)+'px,'+(-y)+'px) scale('+zoom+')'}],{duration:640,easing:'cubic-bezier(.65,0,.18,1)',fill:'both'})
+      setTimeout(()=>{
+        try{sessionStorage.setItem(key,JSON.stringify({path:url.pathname,time:Date.now()}))}catch{}
+        location.assign(url.href)
+        setTimeout(reset,6000)
+      },650)
+    })
+  })()
+</script> <link rel="stylesheet" href="/_astro/transition.Bn9AZyjx.css">
+<link rel="stylesheet" href="/_astro/binhe.C4sSt76t.css">
+<link rel="stylesheet" href="/_astro/bounce.BkzK7quV.css"></head> <body class="astro-d2pscsaj"> <header class="astro-d2pscsaj"> <nav class="astro-d2pscsaj"><a href="/transition#bounce-return" class="astro-d2pscsaj">←　WHX / 作品集</a><a href="#play" class="astro-d2pscsaj">和小蹦一起练　↘</a></nav> <div class="lead astro-d2pscsaj"> <div class="brand astro-d2pscsaj"><small class="astro-d2pscsaj">02　/　FITNESS APP　　UI & UX</small> <h1 class="astro-d2pscsaj"><span class="astro-d2pscsaj">蹦</span><span class="astro-d2pscsaj">动</span></h1> <div class="word astro-d2pscsaj" aria-label="Bounce"><b style="--i:0" aria-hidden="true" class="astro-d2pscsaj">B</b><b style="--i:1" aria-hidden="true" class="astro-d2pscsaj">O</b><b style="--i:2" aria-hidden="true" class="astro-d2pscsaj">U</b><b style="--i:3" aria-hidden="true" class="astro-d2pscsaj">N</b><b style="--i:4" aria-hidden="true" class="astro-d2pscsaj">C</b><b style="--i:5" aria-hidden="true" class="astro-d2pscsaj">E</b></div> <h2 class="astro-d2pscsaj">练完一组，健身房又添了新东西。</h2> </div> <div class="stage astro-d2pscsaj"> <div class="orbit astro-d2pscsaj"></div> <img class="phone astro-d2pscsaj" src="/bounce/workout.webp" alt="蹦动开合跳跟练界面"> <img class="bear astro-d2pscsaj" src="/bounce/move2.webp" alt="滑板熊"> <img class="rabbit astro-d2pscsaj" src="/bounce/move1.webp" alt="跳绳兔"> <img class="dog astro-d2pscsaj" src="/bounce/move0.webp" alt="小蹦"> </div> </div> <nav class="astro-d2pscsaj"><span class="astro-d2pscsaj">团队项目　 /　 界面与交互设计</span></nav> </header> <main class="astro-d2pscsaj"> <section id="story" class="astro-d2pscsaj"> <small class="astro-d2pscsaj">01　/　设计起点</small> <div class="split astro-d2pscsaj"><h2 class="astro-d2pscsaj">训练结束以后，<br class="astro-d2pscsaj">还想回来看看吗？</h2> <p class="astro-d2pscsaj">在家跟练，倒计时归零，屏幕上多了一条记录。假如这次的努力还能留在一个看得见的地方呢？<br class="astro-d2pscsaj"><br class="astro-d2pscsaj">蹦动把每次训练的收获带进一间虚拟健身房。练完拆开一个奖励包，摆好新器材，再认识一位运动伙伴。</p></div> <div class="strip astro-d2pscsaj"><div class="astro-d2pscsaj"><em class="astro-d2pscsaj">01</em>选好动作</div><div class="astro-d2pscsaj"><em class="astro-d2pscsaj">02</em>完成跟练</div><div class="astro-d2pscsaj"><em class="astro-d2pscsaj">03</em>领取奖励</div><div class="astro-d2pscsaj"><em class="astro-d2pscsaj">04</em>布置场地</div></div> </section> <section id="team" class="astro-d2pscsaj"> <small class="astro-d2pscsaj">02　/　角色设计</small> <h2 class="astro-d2pscsaj">今天，谁陪你练？</h2> <p class="astro-d2pscsaj">选一位伙伴，看看它的拿手动作。</p> <div class="roster astro-d2pscsaj"><button aria-pressed="true" aria-label="小蹦，跑步" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><img src="/bounce/idle0.webp" alt="" class="astro-d2pscsaj"><img src="/bounce/move0.webp" alt="" class="astro-d2pscsaj"></span><strong class="astro-d2pscsaj">小蹦</strong><small class="astro-d2pscsaj">跑步</small></button><button aria-pressed="false" aria-label="跳绳兔，跳绳" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><img src="/bounce/idle1.webp" alt="" class="astro-d2pscsaj"><img src="/bounce/move1.webp" alt="" class="astro-d2pscsaj"></span><strong class="astro-d2pscsaj">跳绳兔</strong><small class="astro-d2pscsaj">跳绳</small></button><button aria-pressed="false" aria-label="滑板熊，滑板" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><img src="/bounce/idle2.webp" alt="" class="astro-d2pscsaj"><img src="/bounce/move2.webp" alt="" class="astro-d2pscsaj"></span><strong class="astro-d2pscsaj">滑板熊</strong><small class="astro-d2pscsaj">滑板</small></button><button aria-pressed="false" aria-label="伸懒猫，拉伸" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><img src="/bounce/idle3.webp" alt="" class="astro-d2pscsaj"><img src="/bounce/move3.webp" alt="" class="astro-d2pscsaj"></span><strong class="astro-d2pscsaj">伸懒猫</strong><small class="astro-d2pscsaj">拉伸</small></button><button aria-pressed="false" aria-label="活力水獭，仰泳" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><img src="/bounce/idle4.webp" alt="" class="astro-d2pscsaj"><img src="/bounce/move4.webp" alt="" class="astro-d2pscsaj"></span><strong class="astro-d2pscsaj">活力水獭</strong><small class="astro-d2pscsaj">仰泳</small></button><button aria-pressed="false" aria-label="瑜伽企鹅，平衡" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><img src="/bounce/idle5.webp" alt="" class="astro-d2pscsaj"><img src="/bounce/move5.webp" alt="" class="astro-d2pscsaj"></span><strong class="astro-d2pscsaj">瑜伽企鹅</strong><small class="astro-d2pscsaj">平衡</small></button></div> </section> <section class="evolve astro-d2pscsaj"> <small class="astro-d2pscsaj">03　/　从线框到高保真</small> <div class="split astro-d2pscsaj"> <div class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">抬头一眼，<br class="astro-d2pscsaj">还剩几秒？</h2> <p class="astro-d2pscsaj">早期线框里，时间在圆环中间，动作示范在下方。定稿把动作名和小蹦放在一起，剩余秒数单独放大，组次留在顶部。</p> <p class="astro-d2pscsaj">每组结束都会用到「完成本组」。把它与「长按暂停」「结束」分开，让手指更容易找到下一步。</p></div> <div class="pair astro-d2pscsaj"><button class="zoom astro-d2pscsaj"><img src="/bounce/wire.png" alt="早期线框" class="astro-d2pscsaj">早期线框</button><button class="zoom astro-d2pscsaj"><img src="/bounce/revised.png" alt="高保真" class="astro-d2pscsaj">高保真</button></div> </div> </section> <div id="journey" class="astro-d2pscsaj"> <div class="track astro-d2pscsaj" id="training" data-step="0"> <section class="chapter astro-d2pscsaj"> <div class="narrative astro-d2pscsaj"><small class="astro-d2pscsaj">04　/ 训练准备 01 / 04</small> <div class="lines astro-d2pscsaj"><article class="current astro-d2pscsaj"><h2 class="astro-d2pscsaj">今天练什么？</h2><p class="astro-d2pscsaj">先按身体部位浏览课程。想自己安排节奏，也可以从这里创建训练组合。</p></article><article class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">动作由你来排</h2><p class="astro-d2pscsaj">把动作放进午间组合，分别调整组数和时长。下次午休，就能直接用这套安排。</p></article><article class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">开练前，先看一遍</h2><p class="astro-d2pscsaj">选好课程后，先看动作顺序和需要的器材。准备妥当，再开始计时。</p></article></div> </div> <div class="display astro-d2pscsaj"> <div class="frames astro-d2pscsaj"><div class="shot astro-d2pscsaj" style="--index:0"> <img src="/bounce/training-discovery.webp" alt="挑选课程" loading="lazy" class="astro-d2pscsaj">  </div><div class="shot astro-d2pscsaj" style="--index:1"> <img src="/bounce/builder.webp" alt="自建组合" loading="lazy" class="astro-d2pscsaj">  </div><div class="shot astro-d2pscsaj" style="--index:2"> <img src="/bounce/training-ready.webp" alt="训练准备" loading="lazy" class="astro-d2pscsaj">  </div></div> <span class="touch astro-d2pscsaj"></span>  </div> </section></div><div class="track astro-d2pscsaj" id="feedback" data-step="0"> <section class="chapter astro-d2pscsaj"> <div class="narrative astro-d2pscsaj"><small class="astro-d2pscsaj">04　/ 跟练反馈 02 / 04</small> <div class="lines astro-d2pscsaj"><article class="current astro-d2pscsaj"><h2 class="astro-d2pscsaj">只看眼前这一组</h2><p class="astro-d2pscsaj">跟着小蹦做开合跳。剩余秒数放在动作上方，抬头就知道还要坚持多久。</p></article><article class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">喝口水，缓一缓</h2><p class="astro-d2pscsaj">屏幕从绿变蓝。休息倒计时下方预告下一组动作，让身体和注意力都能提前准备。</p></article><article class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">今天又进步一点</h2><p class="astro-d2pscsaj">用时、动作数和组数排在一起，下面接着显示这次训练获得的活力和星星。</p></article></div> </div> <div class="display astro-d2pscsaj"> <div class="frames astro-d2pscsaj"><div class="shot astro-d2pscsaj" style="--index:0"> <img src="/bounce/workout.webp" alt="动作跟练" loading="lazy" class="astro-d2pscsaj"> <div class="cutout astro-d2pscsaj" style="--offset:-9%"><img src="/bounce/workout.webp" alt="" class="astro-d2pscsaj"></div> </div><div class="shot astro-d2pscsaj" style="--index:1"> <img src="/bounce/training-rest.webp" alt="组间休息" loading="lazy" class="astro-d2pscsaj"> <div class="cutout astro-d2pscsaj" style="--offset:-79%"><img src="/bounce/training-rest.webp" alt="" class="astro-d2pscsaj"></div> </div><div class="shot astro-d2pscsaj" style="--index:2"> <img src="/bounce/training-summary.webp" alt="训练结算" loading="lazy" class="astro-d2pscsaj"> <div class="cutout astro-d2pscsaj" style="--offset:-55.00000000000001%"><img src="/bounce/training-summary.webp" alt="" class="astro-d2pscsaj"></div> </div></div>   </div> </section></div><div class="track astro-d2pscsaj" id="rewards" data-step="0"> <section class="chapter astro-d2pscsaj"> <div class="narrative astro-d2pscsaj"><small class="astro-d2pscsaj">04　/ 奖励与布置 03 / 04</small> <div class="lines astro-d2pscsaj"><article class="current astro-d2pscsaj"><h2 class="astro-d2pscsaj">拆开训练奖励</h2><p class="astro-d2pscsaj">练完一组，看看今天带回了什么。拿到新器材，可以直接去布置健身房。</p></article><article class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">挑一件喜欢的</h2><p class="astro-d2pscsaj">收藏里分开放器材和装饰。先看看已经拥有的物件，再决定今天给房间添点什么。</p></article><article class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">给它找个位置</h2><p class="astro-d2pscsaj">切到俯视图，移动和旋转器材。摆好后保存，下一次回来就能看到自己的布置。</p></article></div> </div> <div class="display astro-d2pscsaj"> <div class="frames astro-d2pscsaj"><div class="shot astro-d2pscsaj" style="--index:0"> <img src="/bounce/rewards.webp" alt="打开奖励" loading="lazy" class="astro-d2pscsaj">  </div><div class="shot astro-d2pscsaj" style="--index:1"> <img src="/bounce/collection.webp" alt="我的收藏" loading="lazy" class="astro-d2pscsaj">  </div><div class="shot astro-d2pscsaj" style="--index:2"> <img src="/bounce/layout.webp" alt="布置场地" loading="lazy" class="astro-d2pscsaj">  </div></div>   </div> </section></div><div class="track astro-d2pscsaj" id="friends" data-step="0"> <section class="chapter astro-d2pscsaj"> <div class="narrative astro-d2pscsaj"><small class="astro-d2pscsaj">04　/ 伙伴与记录 04 / 04</small> <div class="lines astro-d2pscsaj"><article class="current astro-d2pscsaj"><h2 class="astro-d2pscsaj">谁在等你开练？</h2><p class="astro-d2pscsaj">小蹦带你翻开伙伴图鉴。已经认识的伙伴排在前面，其他伙伴也能看到解锁条件。</p></article><article class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">认识一下跳绳兔</h2><p class="astro-d2pscsaj">从图鉴走进跳绳兔的房间，看看它陪练过几次、喜欢什么装备，还能把它设为陪练。</p></article><article class="astro-d2pscsaj"><h2 class="astro-d2pscsaj">一起练过的日子</h2><p class="astro-d2pscsaj">跳绳兔也出现在最近记录里。沿着日历回看，哪天练了什么、坚持了多久，都有迹可循。</p></article></div> </div> <div class="display astro-d2pscsaj"> <div class="frames astro-d2pscsaj"><div class="shot astro-d2pscsaj" style="--index:0"> <img src="/bounce/companions.webp" alt="伙伴图鉴" loading="lazy" class="astro-d2pscsaj">  </div><div class="shot astro-d2pscsaj" style="--index:1"> <img src="/bounce/companion-detail.webp" alt="伙伴详情" loading="lazy" class="astro-d2pscsaj">  </div><div class="shot astro-d2pscsaj" style="--index:2"> <img src="/bounce/training-log.webp" alt="训练日志" loading="lazy" class="astro-d2pscsaj">  </div></div>  <div class="guide astro-d2pscsaj"><img src="/bounce/move0.webp" alt="" class="current astro-d2pscsaj"><img src="/bounce/move1.webp" alt="" class="astro-d2pscsaj"><img src="/bounce/idle1.webp" alt="" class="astro-d2pscsaj"></div> </div> </section></div> </div> <section id="gallery" class="astro-d2pscsaj"><small class="astro-d2pscsaj">05　/　界面全览</small><h2 class="astro-d2pscsaj">从第一次开练，到下一次见面。</h2> <div class="gallery astro-d2pscsaj"><button class="zoom astro-d2pscsaj" aria-label="放大挑选课程"><img loading="lazy" src="/bounce/training-discovery.webp" alt="挑选课程" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">01</em>挑选课程</span></button><button class="zoom astro-d2pscsaj" aria-label="放大自建组合"><img loading="lazy" src="/bounce/builder.webp" alt="自建组合" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">02</em>自建组合</span></button><button class="zoom astro-d2pscsaj" aria-label="放大训练准备"><img loading="lazy" src="/bounce/training-ready.webp" alt="训练准备" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">03</em>训练准备</span></button><button class="zoom astro-d2pscsaj" aria-label="放大动作跟练"><img loading="lazy" src="/bounce/workout.webp" alt="动作跟练" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">04</em>动作跟练</span></button><button class="zoom astro-d2pscsaj" aria-label="放大组间休息"><img loading="lazy" src="/bounce/training-rest.webp" alt="组间休息" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">05</em>组间休息</span></button><button class="zoom astro-d2pscsaj" aria-label="放大训练结算"><img loading="lazy" src="/bounce/training-summary.webp" alt="训练结算" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">06</em>训练结算</span></button><button class="zoom astro-d2pscsaj" aria-label="放大打开奖励"><img loading="lazy" src="/bounce/rewards.webp" alt="打开奖励" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">07</em>打开奖励</span></button><button class="zoom astro-d2pscsaj" aria-label="放大我的收藏"><img loading="lazy" src="/bounce/collection.webp" alt="我的收藏" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">08</em>我的收藏</span></button><button class="zoom astro-d2pscsaj" aria-label="放大布置场地"><img loading="lazy" src="/bounce/layout.webp" alt="布置场地" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">09</em>布置场地</span></button><button class="zoom astro-d2pscsaj" aria-label="放大伙伴图鉴"><img loading="lazy" src="/bounce/companions.webp" alt="伙伴图鉴" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">10</em>伙伴图鉴</span></button><button class="zoom astro-d2pscsaj" aria-label="放大伙伴详情"><img loading="lazy" src="/bounce/companion-detail.webp" alt="伙伴详情" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">11</em>伙伴详情</span></button><button class="zoom astro-d2pscsaj" aria-label="放大训练日志"><img loading="lazy" src="/bounce/training-log.webp" alt="训练日志" class="astro-d2pscsaj"><span class="astro-d2pscsaj"><em class="astro-d2pscsaj">12</em>训练日志</span></button></div></section> <section id="play" class="astro-d2pscsaj"> <div class="astro-d2pscsaj"><small class="astro-d2pscsaj">06　/　动作演示</small><h2 class="astro-d2pscsaj">跟小蹦跳一组。</h2><p class="astro-d2pscsaj">跟着小蹦做五个开合跳，休息一下，再来一组。每八秒循环一次，随时可以停下。</p><button id="start" class="astro-d2pscsaj">开始演示　▶</button></div> <div class="game astro-d2pscsaj"><div class="poses astro-d2pscsaj"><canvas width="600" height="600" role="img" aria-label="小蹦开合跳动作演示" class="astro-d2pscsaj"></canvas></div> <output aria-live="polite" class="astro-d2pscsaj">准备好了吗？</output><progress value="0" max="8" class="astro-d2pscsaj"></progress></div> </section> </main> <footer class="case-footer astro-ydqxxx3i" style="background-color:#004733"> <a href="/works/binhe/" class="astro-ydqxxx3i">下一个作品<span class="astro-ydqxxx3i">/</span>滨和花园</a> <a href="/transition#bounce-return" class="astro-ydqxxx3i">返回作品集 ↑</a> </footer>  <dialog class="astro-d2pscsaj"><button aria-label="关闭" class="astro-d2pscsaj">×</button><img alt="" class="astro-d2pscsaj"></dialog>  <script type="module" src="/_astro/bounce.astro_astro_type_script_index_0_lang.Cpmn60_E.js"></script> <script type="module" src="/_astro/bounce.astro_astro_type_script_index_1_lang.DBxZmA_l.js"></script> </body></html>
