@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="zh-CN"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DELTA · 赛车策略游戏 · 开发中 — WHX</title><meta name="description" content="走进开发中的赛车策略游戏 DELTA，看看斯帕赛道的场景设定、赛道边的低多边形素材和 D28 赛车渲染。"><meta name="theme-color" content="#101923"><link rel="icon" href="/icons/ovo.svg"><link rel="preload" as="image" href="/delta/corner.webp"><script>
+  (() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const match = location.pathname.match(/^\/works\/(yingyu|bounce|binhe|haru|delta)\/?$/)
+    const root = document.documentElement
+    const key = 'whx-entry'
+    const tones={yingyu:'#400a14',bounce:'#005a40',binhe:'#faf4e5',haru:'#ffedf1',delta:'#101923'}
+    const backKey='whx-return'
+    if (match) {
+      let leaving=false
+      const restore=()=>{
+        leaving=false
+        document.querySelector('.return-veil')?.remove()
+      }
+      addEventListener('pageshow',restore)
+      document.addEventListener('click',e=>{
+        const a=e.target.closest?.('a')
+        if(!a||a.origin!==location.origin||a.pathname!='/transition'||a.hash!=='#'+match[1]+'-return'||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+        e.preventDefault()
+        if(leaving)return
+        leaving=true
+        const veil=document.createElement('div')
+        veil.className='work-flight return-veil'
+        veil.style.background=tones[match[1]]
+        document.body.append(veil)
+        veil.animate([{opacity:0},{opacity:1}],{duration:260,fill:'both'}).finished.then(()=>{
+          try{sessionStorage.setItem(backKey,JSON.stringify({name:match[1],time:Date.now()}))}catch{}
+          location.assign(a.href)
+          setTimeout(restore,6000)
+        })
+      })
+      try {
+        const token = sessionStorage.getItem(key)
+        sessionStorage.removeItem(key)
+        if (!token) return
+        const {path,time} = JSON.parse(token)
+        if (path !== location.pathname || Date.now()-time > 8000) return
+        root.classList.add('from-work')
+      } catch {}
+      return
+    }
+    try {
+      const data=JSON.parse(sessionStorage.getItem(backKey)||'null')
+      sessionStorage.removeItem(backKey)
+      if(data && location.hash==='#'+data.name+'-return' && Date.now()-data.time<10000){
+        root.style.setProperty('--return-tone',tones[data.name])
+        root.classList.add('returning')
+        const clear=()=>root.classList.remove('returning')
+        const timeout=setTimeout(clear,3500)
+        addEventListener('load',()=>{
+          const cover=document.querySelector('#work a[href="/works/'+data.name+'/"] img')
+          if(!cover)return clear()
+          let last,stable=0
+          function land(){
+            if(!root.classList.contains('returning'))return
+            const r=cover.getBoundingClientRect()
+            if(location.hash!=='#work'||getComputedStyle(cover).visibility!=='visible'||!r.width||r.right<0||r.left>innerWidth||!cover.naturalWidth)return requestAnimationFrame(land)
+            stable=last&&Math.abs(last-r.left)<1?stable+1:0
+            last=r.left
+            if(stable<3)return requestAnimationFrame(land)
+            clearTimeout(timeout)
+            const flight=document.createElement('div')
+            flight.className='work-flight returning-card'
+            flight.style.background=tones[data.name]
+            const img=cover.cloneNode()
+            Object.assign(img.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
+            flight.append(img)
+            document.body.append(flight)
+            clear()
+            const crop='inset('+[r.top,innerWidth-r.right,innerHeight-r.bottom,r.left].map(v=>v+'px').join(' ')+')'
+            const full='translate('+(innerWidth/2-r.left-r.width/2)+'px,'+(innerHeight/2-r.top-r.height/2)+'px) scale('+Math.max(innerWidth/r.width,innerHeight/r.height)+')'
+            const opts={duration:760,easing:'cubic-bezier(.45,0,.16,1)',fill:'both'}
+            img.animate([{opacity:0,transform:full},{opacity:1,offset:.55},{opacity:1,transform:'none'}],opts)
+            flight.animate([{clipPath:'inset(0px)'},{clipPath:crop}],opts).finished.then(()=>flight.remove())
+          }
+          requestAnimationFrame(land)
+        },{once:true})
+      }
+    } catch {}
+    let busy = false
+    function reset() {
+      document.querySelector('.work-flight')?.remove()
+      busy = false
+    }
+    addEventListener('pageshow',reset)
+    document.addEventListener('click',e=>{
+      const link = e.target.closest?.('#work a-work a')
+      if (!link || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return
+      const url = new URL(link.href)
+      if (url.origin !== location.origin || !url.pathname.startsWith('/works/')) return
+      const cover = link.querySelector('img')
+      if (!cover) return
+      const r = cover.getBoundingClientRect()
+      if (!r.width || !r.height) return
+      e.preventDefault()
+      if (busy) return
+      busy = true
+      const flight = document.createElement('div')
+      flight.className='work-flight'
+      const preview=cover.cloneNode()
+      const tone=tones[url.pathname.split('/')[2]]
+      flight.style.background=tone
+      flight.append(preview)
+      document.body.append(flight)
+      const x=r.left+r.width/2-innerWidth/2, y=r.top+r.height/2-innerHeight/2
+      const zoom=Math.max(innerWidth/r.width,innerHeight/r.height)
+      const crop='inset('+[r.top,innerWidth-r.right,innerHeight-r.bottom,r.left].map(v=>v+'px').join(' ')+')'
+      Object.assign(preview.style,{position:'absolute',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'})
+      const pre=document.createElement('link')
+      pre.rel='prefetch';pre.href=url.href;document.head.append(pre)
+      flight.animate([{clipPath:crop},{clipPath:'inset(0px 0px 0px 0px)'}],{duration:640,easing:'cubic-bezier(.65,0,.18,1)',fill:'both'})
+      preview.animate([{opacity:1,transform:'scale(1)'},{opacity:.95,offset:.25},{opacity:0,transform:'translate('+(-x)+'px,'+(-y)+'px) scale('+zoom+')'}],{duration:640,easing:'cubic-bezier(.65,0,.18,1)',fill:'both'})
+      setTimeout(()=>{
+        try{sessionStorage.setItem(key,JSON.stringify({path:url.pathname,time:Date.now()}))}catch{}
+        location.assign(url.href)
+        setTimeout(reset,6000)
+      },650)
+    })
+  })()
+</script> <link rel="stylesheet" href="/_astro/transition.Bn9AZyjx.css">
+<link rel="stylesheet" href="/_astro/binhe.C4sSt76t.css">
+<link rel="stylesheet" href="/_astro/delta.m29pS0Yv.css"></head> <body id="start"> <svg aria-hidden="true" width="0" height="0" class="sprite" xmlns="http://www.w3.org/2000/svg"> <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"></path></symbol> <symbol id="open" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6M4 14v6h6m4 0h6v-6"></path></symbol> <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"></path></symbol> <symbol id="mark" viewBox="0 0 408 66"> <path d="M37 1h86q11 0 4 10l-22 32q-11 16-29 18L0 66l38-47h26L44 45l26-1q9 0 14-8l11-16q3-5-3-5H56Z"></path> <path d="M143 1h72l-13 13h-43l-6 8 38-1-10 13-37 1-6 8 48-1-12 16-72 2Z"></path> <path d="M223 1h24l-26 39 43-1-12 17-68 2Z"></path> <path d="M271 1h87l-14 13h-24l-29 41-27 1 29-42h-35Z"></path> <path fill-rule="evenodd" d="M375 1h32l-1 52-26 1 1-10-36 1-12 10-32 1Zm-14 32 21-1 2-17Z"></path> </symbol> </svg> <main> <section class="splash" aria-labelledby="game-title" data-switch> <div class="scenery"> <button class="shot frame" data-panel data-shot="corner" data-title="林间出弯 · 氛围概念图" aria-label="放大林间出弯概念图" style="--focus:38%"> <img src="/delta/corner.webp" width="1672" height="941" alt="阳光穿过松林，红色 28 号赛车沿红黄路肩加速出弯" fetchpriority="high" loading="eager"> </button><button class="shot frame" data-panel data-shot="hill" data-title="冲上拉迪永 · 氛围概念图" aria-label="放大冲上拉迪永概念图" hidden style="--focus:35%"> <img src="/delta/hill.webp" width="1672" height="941" alt="阳光越过看台，28 号赛车沿红黄路肩加速爬坡" fetchpriority="low" loading="lazy"> </button><button class="shot frame" data-panel data-shot="duel" data-title="直道并肩 · 氛围概念图" aria-label="放大直道并肩概念图" hidden style="--focus:67%"> <img src="/delta/duel.webp" width="1672" height="941" alt="深青色 17 号和红色 28 号在林间直道并肩行驶" fetchpriority="low" loading="lazy"> </button> </div> <header class="head"> <a class="back" href="/transition#delta-return"><svg class="icon left"><use href="#arrow"></use></svg><b>WHX</b><span>作品集</span></a> <nav aria-label="作品页章节"> <a href="#trackside">场景素材</a> <a href="#circuit">赛道全景</a> <a href="#garage">赛车造型</a> </nav> <span class="status"><i aria-hidden="true"></i>开发中 · 敬请期待</span> </header> <div class="hero-foot"> <div class="hero-copy"> <h1 id="game-title"><span class="sr">DELTA</span><svg aria-hidden="true" viewBox="0 0 408 66"><use href="#mark"></use></svg></h1> <p><strong>赛车策略游戏</strong><span>你是 28 号车的比赛工程师。</span></p> </div> <a class="explore" href="#trackside"><span><svg class="icon down"><use href="#arrow"></use></svg></span>向下浏览</a> <div class="take"> <div class="take-caption" aria-live="polite"> <span data-note><em>01</em> 林间出弯</span><span data-note hidden><em>02</em> 冲上拉迪永</span><span data-note hidden><em>03</em> 直道并肩</span> </div> <div class="takes" role="group" aria-label="选择氛围概念图"> <button class="thumb" aria-label="林间出弯" data-select aria-pressed="true"> <img src="/delta/corner-small.webp" alt="" width="256" height="144"> </button><button class="thumb" aria-label="冲上拉迪永" data-select aria-pressed="false"> <img src="/delta/hill-small.webp" alt="" width="256" height="144"> </button><button class="thumb" aria-label="直道并肩" data-select aria-pressed="false"> <img src="/delta/duel-small.webp" alt="" width="256" height="144"> </button> <button class="enlarge" data-enlarge aria-label="放大当前概念图"><svg class="icon"><use href="#open"></use></svg></button> </div> </div> </div> </section> <section id="trackside" class="trackside" data-switch aria-labelledby="scene-title"> <div class="side-copy"> <h2 id="scene-title">场景素材</h2> <div class="notes" aria-live="polite"> <p data-note>弯前的百米牌、红黄相间的路肩、手持黄旗的旗员。最初，这些场景素材都画在同一张图上。</p><p data-note hidden>山毛榉用大块的树冠接住阳光。松树一层层向上收拢，远看也能从轮廓分辨树种。</p><p data-note hidden>白头盔、反光服和一面黄旗，让旗员在看台人群旁也足够醒目。观众则用帽子、围巾和衣服配色做变化。</p> </div> <div class="index" role="group" aria-label="选择场景素材"> <button data-select aria-pressed="true">场边设定<svg class="icon"><use href="#arrow"></use></svg></button><button data-select aria-pressed="false">林地植被<svg class="icon"><use href="#arrow"></use></svg></button><button data-select aria-pressed="false">旗员与观众<svg class="icon"><use href="#arrow"></use></svg></button> </div> </div> <div class="plate plate-0" data-panel> <button class="shot" data-shot="kit" data-title="场景素材设定图" aria-label="放大场景素材设定图"> <img src="/delta/kit.webp" width="1536" height="1024" loading="lazy" alt="路肩、护栏、围网、距离牌、林木、石块、看台、小屋与场边人物"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button> </div><div class="plate plate-1" data-panel hidden> <button class="shot" data-shot="pine" data-title="针叶林模型渲染" aria-label="放大针叶林模型渲染"> <img src="/delta/pine.webp" width="640" height="360" loading="lazy" alt="高低交错的低多边形松树和地面投影"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button><button class="shot" data-shot="beech" data-title="山毛榉模型渲染" aria-label="放大山毛榉模型渲染"> <img src="/delta/beech.webp" width="640" height="360" loading="lazy" alt="一组有着黄绿色树冠的阔叶树"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button> </div><div class="plate plate-2" data-panel hidden> <button class="shot" data-shot="staff" data-title="场边人物模型渲染" aria-label="放大场边人物模型渲染"> <img src="/delta/staff.webp" width="660" height="470" loading="lazy" alt="橙色制服的旗员、戴帽子的男观众和系围巾的女观众"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button><button class="shot" data-shot="visitors" data-title="观众配色渲染" aria-label="放大观众配色渲染"> <img src="/delta/visitors.webp" width="880" height="840" loading="lazy" alt="八种观众服装配色"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button> </div> </section> <section id="circuit" aria-label="斯帕赛道"> <button class="shot panorama" data-shot="spa" data-title="斯帕赛道 · 全景概念图" aria-label="放大斯帕赛道全景概念图"> <img src="/delta/spa.webp" loading="lazy" alt="被阿登森林环绕的斯帕赛道，斜阳下的弯道、发车直道和看台" width="1672" height="941"> <span class="geo"><b>斯帕赛道</b>全景概念图</span> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button> </section> <section id="garage" class="garage" aria-labelledby="car-title"> <div class="garage-top"> <h2 id="car-title">赛车造型</h2> <div class="liveries" role="group" aria-label="选择赛车" hidden> <button data-car="red28" aria-label="红色 28 号车" aria-pressed="true"><i></i>28</button> <button data-car="teal17" aria-label="钴蓝色 17 号车，全雨胎" title="17 号 · 全雨胎" aria-pressed="false"><i></i>17</button> </div> </div> <div class="studio"> <canvas class="turntable" tabindex="0" aria-label="28 号赛车，拖动或使用方向键旋转，按 Home 复位" hidden></canvas> <div class="archive"> <button class="shot" data-shot="nose" data-title="D28 · 前侧渲染图" aria-label="放大赛车前侧图"> <img src="/delta/nose.webp" loading="lazy" alt="D28 红色赛车前侧，钝鼻、黑色前翼与金色头盔" width="1672" height="528"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button><button class="shot" data-shot="rear" hidden data-title="D28 · 后侧渲染图" aria-label="放大赛车后侧图"> <img src="/delta/rear.webp" loading="lazy" alt="D28 赛车后侧，宽大的黑色尾翼和红色端板" width="1672" height="528"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button><button class="shot" data-shot="top" hidden data-title="D28 · 俯视渲染图" aria-label="放大赛车俯视图"> <img src="/delta/top.webp" loading="lazy" alt="D28 俯视角度的车身轮廓与驾驶舱" width="1672" height="820"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button><button class="shot" data-shot="team" hidden data-title="28 号与 17 号 · 早期配色设定图" aria-label="放大赛车双车配色图"> <img src="/delta/team.webp" loading="lazy" alt="配色设定图，红色 28 号与深青色 17 号赛车" width="1536" height="1024"> <span class="lens"><svg class="icon"><use href="#open"></use></svg></span> </button> </div> </div> <div class="controls" hidden> <div class="orbits"> <span class="drag-hint"> <svg class="icon" viewBox="0 0 24 24"><path d="M7 8C-1 10 0 16 12 16s13-6 5-8M7 12l-4 3 3 4"></path></svg>拖动旋转
+</span> <button type="button" data-action="reset" aria-label="复位视角" title="复位视角"> <svg class="icon" viewBox="0 0 24 24"><path d="M5 8a8 8 0 1 1-1 8m0-13v6h6"></path></svg> </button> </div> <div class="ignition"> <button data-action="engine" aria-pressed="false"> <svg class="icon" viewBox="0 0 24 24"><path d="M12 2v10m-5-7a9 9 0 1 0 10 0"></path></svg><span>启动引擎</span> </button> <button data-action="drs" aria-pressed="false" title="尾翼减阻系统"> <b>DRS</b><span>打开尾翼</span> </button> <button data-action="mute" aria-label="静音" aria-pressed="false" title="静音"> <svg class="icon" viewBox="0 0 24 24"> <path d="M3 9h4l6-5v16l-6-5H3z"></path><path class="wave" d="M16 8q4 4 0 8m3-11q6 7 0 14"></path> <path class="muted" d="M17 10l5 5m-5 0 5-5"></path> </svg> </button> </div> <button data-action="photos"><svg class="icon"><use href="#open"></use></svg>渲染图</button> </div> <p class="model-status" role="status">正在加载赛车模型</p> </section> <div class="finish"><svg viewBox="0 0 408 66" aria-label="DELTA"><use href="#mark"></use></svg> <span class="status"><i aria-hidden="true"></i>开发中 · 敬请期待</span> <a href="#start">回到开头<svg class="icon up"><use href="#arrow"></use></svg></a> </div> </main> <footer class="case-footer astro-ydqxxx3i" style="background-color:#101923"> <a href="/works/yingyu/" class="astro-ydqxxx3i">下一个作品<span class="astro-ydqxxx3i">/</span>映遇</a> <a href="/transition#delta-return" class="astro-ydqxxx3i">返回作品集 ↑</a> </footer>  <dialog id="viewer" aria-label="查看大图"> <div class="lightbox"> <button class="quit" aria-label="关闭大图" autofocus><svg class="icon"><use href="#close"></use></svg></button> <button class="zoom" aria-label="放大细节" aria-pressed="false"> <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"> <circle cx="10" cy="10" r="7"></circle><path d="m15 15 6 6M7 10h6"></path><path class="plus" d="M10 7v6"></path> </svg> </button> <div class="surface"><img class="print" alt="" draggable="false"></div> <div class="viewer-bar"> <button class="previous" aria-label="上一张"><svg class="icon left"><use href="#arrow"></use></svg></button> <div aria-live="polite"><span class="legend"></span><span class="count"></span></div> <button class="next" aria-label="下一张"><svg class="icon"><use href="#arrow"></use></svg></button> </div> </div> </dialog> <script type="module" src="/_astro/delta.astro_astro_type_script_index_0_lang.BlLSBYA6.js"></script> </body> </html>
