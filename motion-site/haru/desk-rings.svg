@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="56" viewBox="0 0 60 56">
+ <defs>
+  <radialGradient id="inside" cx=".5" cy=".8" r=".8">
+   <stop stop-color="#92705b"/><stop offset=".68" stop-color="#534032"/><stop offset="1" stop-color="#453024"/>
+  </radialGradient>
+  <linearGradient id="wire">
+   <stop stop-color="#866244"/><stop offset=".12" stop-color="#deb282"/>
+   <stop offset=".24" stop-color="#fff4cf"/><stop offset=".3" stop-color="#cc9c60"/>
+   <stop offset=".58" stop-color="#b18357"/><stop offset=".75" stop-color="#ffefc7"/>
+   <stop offset=".88" stop-color="#efc68e"/><stop offset="1" stop-color="#7b5438"/>
+  </linearGradient>
+  <g id="punched">
+   <circle cy="1" r="5.6" fill="#fff"/>
+   <circle r="5" fill="url(#inside)" stroke="#aa907a" stroke-width=".7"/>
+  </g>
+  <path id="arch" d="M11 32 C12 22 47 21 49 32"/>
+  <filter id="shadow" x="-30%" y="-140%" width="160%" height="400%"><feGaussianBlur stdDeviation="1.5"/></filter>
+ </defs>
+ <use href="#punched" x="11" y="32"/><use href="#punched" x="49" y="32"/>
+ <g stroke-linecap="round" fill="none">
+  <use href="#arch" y="5" stroke-width="5.5" stroke="#593416" stroke-opacity=".33" filter="url(#shadow)"/>
+  <use href="#arch" stroke-width="5.6" stroke="#714a34"/>
+  <use href="#arch" y="-.65" stroke-width="4.5" stroke="url(#wire)"/>
+  <use href="#arch" y="-1.75" stroke-width="1.1" stroke="#fffbf0" stroke-opacity=".85"/>
+ </g>
+</svg>
